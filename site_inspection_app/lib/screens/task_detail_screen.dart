@@ -1,0 +1,210 @@
+import 'package:flutter/material.dart';
+import '../models/task.dart';
+import '../services/task_service.dart';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
+
+class TaskDetailScreen extends StatefulWidget {
+
+  final Task task;
+
+  const TaskDetailScreen({
+    super.key,
+    required this.task,
+  });
+
+  @override
+  State<TaskDetailScreen> createState() =>
+      _TaskDetailScreenState();
+}
+
+class _TaskDetailScreenState
+    extends State<TaskDetailScreen> {
+
+  File? selectedImage;
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (widget.task.imagePath.isNotEmpty) {
+      selectedImage = File(
+        widget.task.imagePath,
+      );
+    }
+  }
+  
+Future<void> pickImage() async {
+
+  print("PHOTO BUTTON CLICKED");
+
+  try {
+
+    final pickedFile =
+        await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+    );
+    print("AFTER PICKER");
+    print(pickedFile);
+
+    if (pickedFile != null) {
+      await TaskService().updateTaskPhoto(
+          widget.task.id,
+          pickedFile.path,
+      );
+      
+      setState(() {
+        selectedImage =
+            File(pickedFile.path);
+
+      });
+    }
+
+  } catch (e) {
+
+    print("ERROR:");
+    print(e);
+  }
+}
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.task.title),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+
+              Text(
+                widget.task.title,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              Text(
+                widget.task.description.isEmpty
+                    ? 'No description provided'
+                    : widget.task.description,
+                style: const TextStyle(
+                  fontSize: 18,
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              Text(
+                'Priority: ${widget.task.priority}',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              Text(
+                widget.task.dueDate == null
+                    ? 'No Due Date'
+                    : 'Due: ${widget.task.dueDate!.toString().split(" ")[0]}',
+                style: const TextStyle(
+                  fontSize: 16,
+                ),
+              ),
+
+              Text(
+                widget.task.completed ? 'Status: Completed' : 'Status: Pending',
+                style: const TextStyle(
+                  fontSize: 16,
+                ),
+              ),
+              const SizedBox(
+                height: 20,
+              ),
+
+              const SizedBox(height: 30),
+              SizedBox(
+                width: double.infinity,
+
+                child: ElevatedButton(
+                  onPressed: pickImage,
+
+                  child: const Text(
+                    "Select Photo",
+                  ),
+                ),
+              ),
+              if (selectedImage != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.file(
+                    selectedImage!,
+                    height: 250,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+
+              
+
+              const SizedBox(
+                height: 20,
+              ),
+
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    try {
+                      await TaskService().markTaskComplete(
+                        widget.task.id,
+                      );
+
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Task marked complete',
+                            ),
+                          ),
+                        );
+
+                        Navigator.pop(
+                          context,
+                          true,
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              e.toString(),
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                  },
+                  child: const Text(
+                    "Mark As Completed",
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
