@@ -1,9 +1,53 @@
 // Server entry point
+//express
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
+
+
+//cloudinary
+const cloudinary = require("cloudinary").v2;
+cloudinary.config({
+  cloud_name:
+    process.env.CLOUDINARY_CLOUD_NAME,
+
+  api_key:
+    process.env.CLOUDINARY_API_KEY,
+
+  api_secret:
+    process.env.CLOUDINARY_API_SECRET,
+});
+//multer
+const multer = require("multer");
+const {
+  CloudinaryStorage,
+} = require(
+  "multer-storage-cloudinary"
+);
+
+const storage =
+  new CloudinaryStorage({
+    cloudinary,
+    params: {
+      folder: "infratrack",
+      allowed_formats: [
+        "jpg",
+        "jpeg",
+        "png",
+      ],
+    },
+  });
+
+const upload = multer({
+  storage,
+});
+
+
+
+//mongoose
 const mongoose = require("mongoose");
 const Task = require("./models/Task");
+
 
 const app = express();
 
@@ -120,6 +164,20 @@ app.patch("/api/tasks/:id/photo",async (req, res) => {
       });
     }
   },
+);
+
+app.post("/api/upload",upload.single("image"),
+  async (req, res) => {
+    try {
+      res.json({
+        imageUrl: req.file.path,
+      });
+    } catch (error) {
+      res.status(500).json({
+        error: error.message,
+      });
+    }
+  }
 );
 
 const PORT = 8000;

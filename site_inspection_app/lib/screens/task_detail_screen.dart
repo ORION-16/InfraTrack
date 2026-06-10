@@ -22,16 +22,23 @@ class _TaskDetailScreenState
     extends State<TaskDetailScreen> {
 
   File? selectedImage;
+  String? imageUrl;
 
   @override
   void initState() {
     super.initState();
 
     if (widget.task.imagePath.isNotEmpty) {
-      selectedImage = File(
-        widget.task.imagePath,
-      );
-    }
+        if (widget.task.imagePath
+          .startsWith("http")) {
+        imageUrl =
+            widget.task.imagePath;
+      } else {
+        selectedImage = File(
+          widget.task.imagePath,
+        );
+      }
+}
   }
   
 Future<void> pickImage() async {
@@ -41,22 +48,31 @@ Future<void> pickImage() async {
   try {
 
     final pickedFile =
-        await ImagePicker().pickImage(
+      await ImagePicker().pickImage(
       source: ImageSource.gallery,
     );
     print("AFTER PICKER");
     print(pickedFile);
 
     if (pickedFile != null) {
-      await TaskService().updateTaskPhoto(
-          widget.task.id,
-          pickedFile.path,
+
+      final imageUrl =
+          await TaskService()
+              .uploadImage(
+        pickedFile.path,
       );
-      
+
+      await TaskService()
+          .updateTaskPhoto(
+        widget.task.id,
+        imageUrl,
+      );
+
       setState(() {
+        this.imageUrl = imageUrl;
+
         selectedImage =
             File(pickedFile.path);
-
       });
     }
 
@@ -142,7 +158,18 @@ Future<void> pickImage() async {
                   ),
                 ),
               ),
-              if (selectedImage != null)
+              const SizedBox(height: 20),
+              if (imageUrl != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    imageUrl!,
+                    height: 250,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                )
+              else if (selectedImage != null)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.file(

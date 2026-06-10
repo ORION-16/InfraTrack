@@ -66,6 +66,7 @@ class TaskService {
         Future<void> markTaskComplete(
           String id,
         ) async {
+          
 
           final response =
               await http.patch(
@@ -111,6 +112,37 @@ class TaskService {
                     imagePath,
               }),
             );
+          }
+          Future<String> uploadImage(
+            String imagePath,
+          ) async {
+
+            var request =
+                http.MultipartRequest(
+              'POST',
+              Uri.parse(
+                'http://localhost:8000/api/upload',
+              ),
+            );
+
+            request.files.add(
+              await http.MultipartFile
+                  .fromPath(
+                'image',
+                imagePath,
+              ),
+            );
+
+            final response =
+                await request.send();
+
+            final responseBody =
+                await response.stream.bytesToString();
+
+            final data =
+                jsonDecode(responseBody);
+
+            return data['imageUrl'];
           }
 
 }
