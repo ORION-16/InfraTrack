@@ -41,13 +41,16 @@ const storage =
 const upload = multer({
   storage,
 });
+//jwt
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 
 
 //mongoose
 const mongoose = require("mongoose");
 const Task = require("./models/Task");
-
+const User = require("./models/User");
 
 const app = express();
 
@@ -68,7 +71,10 @@ app.get("/api/tasks", async (req, res) => {
   try {
 
     const tasks =
-      await Task.find();
+      await Task.find({
+        userId:
+          req.query.userId,
+      });
 
     res.json(tasks);
 
@@ -94,6 +100,8 @@ app.post("/api/tasks", async (req, res) => {
           req.body.priority,
         dueDate:
           req.body.dueDate,
+        userId:
+          req.body.userId,
       });
 
     res.status(201).json(task);
@@ -106,6 +114,31 @@ app.post("/api/tasks", async (req, res) => {
     });
   }
 });
+app.delete(
+  "/api/tasks/:id",
+
+  async (req, res) => {
+
+    try {
+
+      await Task.findByIdAndDelete(
+        req.params.id,
+      );
+
+      res.json({
+        message:
+          "Task deleted",
+      });
+
+    } catch (error) {
+
+      res.status(500).json({
+        error:
+          error.message,
+      });
+    }
+  }
+);
 
 app.patch("/api/tasks/:id", async (req, res) => {
 
@@ -175,6 +208,146 @@ app.post("/api/upload",upload.single("image"),
     } catch (error) {
       res.status(500).json({
         error: error.message,
+      });
+    }
+  }
+);
+
+app.post(
+  "/api/register",
+
+  async (req, res) => {
+
+    try {
+
+      const {
+        email,
+        password,
+      } = req.body;
+
+      const existingUser =
+          await User.findOne({
+        email,
+      });
+
+      if (existingUser) {
+
+        return res
+            .status(400)
+            .json({
+          message:
+              "User already exists",
+        });
+      }
+
+      const hashedPassword =
+          await bcrypt.hash(
+        password,
+        10,
+      );
+
+      const user =
+          await User.create({
+
+        email,
+
+        password:
+            hashedPassword,
+      });
+
+      res.status(201).json({
+
+        message:
+            "User created",
+
+        userId:
+            user._id,
+      });
+
+    } catch (error) {
+
+      res.status(500).json({
+
+        error:
+            error.message,
+      });
+    }
+  }
+);
+
+
+app.post("/api/login",async (req, res) => {
+    try {
+      const {
+        email,
+        password,
+      } = req.body;
+
+      const user =
+          await User.findOne({
+        email,
+      });
+
+      if (!user) {
+
+        return res
+            .status(400)
+            .json({
+          message:
+              "Invalid credentials",
+        });
+      }
+
+      const isMatch =
+          await bcrypt.compare(
+        password,
+        user.password,
+      );
+
+      if (!isMatch) {
+
+        return res
+            .status(400)
+            .json({
+          message:
+              "Invalid credentials",
+        });
+      }
+
+      const token =
+          jwt.sign(
+
+        {
+          userId:
+              user._id,
+          email:
+              user.email,
+        },
+
+        process.env.JWT_SECRET,
+
+        {
+          expiresIn: "7d",
+        }
+      );
+
+      res.json({
+
+        token,
+
+        userId:
+            user._id,
+
+        email:
+            user.email,
+      });
+
+    } catch (error) {
+
+      res.status(500).json({
+
+        error:
+            error.message,
       });
     }
   }

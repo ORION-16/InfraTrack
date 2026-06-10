@@ -30,6 +30,10 @@ const taskSchema = new mongoose.Schema({
   type: String,
   default: "",
   },
+  userId: {
+    type: String,
+    required: true,
+  },
   completed: {
     type: Boolean,
     default: false,

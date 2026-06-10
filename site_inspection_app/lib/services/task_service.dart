@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/task.dart';
 
 class TaskService {
@@ -8,9 +9,15 @@ class TaskService {
           Future<List<Task>> fetchTasks() async {
             print("FETCHING TASKS...");
 
+            final prefs =
+                await SharedPreferences.getInstance();
+
+            final userId =
+                prefs.getString('user_id');
+
             final response = await http.get(
               Uri.parse(
-                'http://localhost:8000/api/tasks',
+                'http://localhost:8000/api/tasks?userId=$userId',
               ),
             );
             print(response.statusCode);
@@ -39,6 +46,12 @@ class TaskService {
             DateTime? dueDate,
           ) async {
 
+            final prefs =
+                await SharedPreferences.getInstance();
+
+            final userId =
+                prefs.getString('user_id');
+
             final response = await http.post(
               Uri.parse(
                 'http://localhost:8000/api/tasks',
@@ -54,6 +67,7 @@ class TaskService {
                 'description': description,
                 'priority': priority,
                 'dueDate': dueDate?.toIso8601String(),
+                'userId': userId,
               }),
             );
 
@@ -144,5 +158,24 @@ class TaskService {
 
             return data['imageUrl'];
           }
+          Future<void> deleteTask(
+  String taskId,
+) async {
+
+  final response =
+      await http.delete(
+
+    Uri.parse(
+      'http://localhost:8000/api/tasks/$taskId',
+    ),
+  );
+
+  if (response.statusCode != 200) {
+
+    throw Exception(
+      'Failed to delete task',
+    );
+  }
+}
 
 }

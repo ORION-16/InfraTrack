@@ -88,6 +88,65 @@ Future<void> pickImage() async {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.task.title),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete),
+            onPressed: () async {
+              final shouldDelete =
+                  await showDialog<bool>(
+                context: context,
+                builder: (context) {
+                  return AlertDialog(
+                    title: const Text(
+                      'Delete Task',
+                    ),
+                    content: const Text(
+                      'Are you sure?',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(
+                            context,
+                            false,
+                          );
+                        },
+                        child: const Text(
+                          'Cancel',
+                        ),
+                      ),
+                      ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(
+                            context,
+                            true,
+                          );
+                        },
+                        child: const Text(
+                          'Delete',
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              );
+
+              if (shouldDelete == true) {
+                await TaskService()
+                    .deleteTask(
+                  widget.task.id,
+                );
+
+                if (mounted) {
+                  Navigator.pop(
+                    context,
+                    true,
+                  );
+                }
+              }
+            },
+          ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(20),
