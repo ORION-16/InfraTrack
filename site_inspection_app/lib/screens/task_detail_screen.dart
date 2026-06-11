@@ -3,6 +3,7 @@ import '../models/task.dart';
 import '../services/task_service.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
+import 'edit_task_screen.dart';
 
 class TaskDetailScreen extends StatefulWidget {
 
@@ -89,6 +90,23 @@ Future<void> pickImage() async {
       appBar: AppBar(
         title: Text(widget.task.title),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.edit),
+            onPressed: () async {
+              final result = await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => EditTaskScreen(
+                    task: widget.task,
+                  ),
+                ),
+              );
+
+              if (result == true && mounted) {
+                Navigator.pop(context, true);
+              }
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.delete),
             onPressed: () async {

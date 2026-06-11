@@ -12,13 +12,17 @@ class TaskService {
             final prefs =
                 await SharedPreferences.getInstance();
 
-            final userId =
-                prefs.getString('user_id');
+            final token =
+                prefs.getString('jwt_token');
 
             final response = await http.get(
               Uri.parse(
-                'http://localhost:8000/api/tasks?userId=$userId',
+                'http://localhost:8000/api/tasks',
               ),
+                headers: {
+                  'Authorization':
+                  'Bearer $token',
+                },
             );
             print(response.statusCode);
             if (response.statusCode == 200) {
@@ -49,8 +53,8 @@ class TaskService {
             final prefs =
                 await SharedPreferences.getInstance();
 
-            final userId =
-                prefs.getString('user_id');
+            final token =
+                prefs.getString('jwt_token');
 
             final response = await http.post(
               Uri.parse(
@@ -60,6 +64,9 @@ class TaskService {
               headers: {
                 'Content-Type':
                     'application/json',
+                'Authorization':
+                  'Bearer $token',
+
               },
 
               body: jsonEncode({
@@ -67,7 +74,7 @@ class TaskService {
                 'description': description,
                 'priority': priority,
                 'dueDate': dueDate?.toIso8601String(),
-                'userId': userId,
+                
               }),
             );
 
@@ -81,6 +88,11 @@ class TaskService {
           String id,
         ) async {
           
+          final prefs =
+              await SharedPreferences.getInstance();
+
+          final token =
+              prefs.getString('jwt_token');
 
           final response =
               await http.patch(
@@ -92,6 +104,8 @@ class TaskService {
             headers: {
               'Content-Type':
                   'application/json',
+              'Authorization':
+                  'Bearer $token',
             },
 
             body: jsonEncode({
@@ -158,9 +172,57 @@ class TaskService {
 
             return data['imageUrl'];
           }
+          Future<void> updateTask(
+  String id,
+  String title,
+  String description,
+  String priority,
+  DateTime? dueDate,
+) async {
+
+  final prefs =
+      await SharedPreferences.getInstance();
+
+  final token =
+      prefs.getString('jwt_token');
+
+  final response =
+      await http.patch(
+
+    Uri.parse(
+      'http://localhost:8000/api/tasks/$id',
+    ),
+
+    headers: {
+      'Content-Type':
+          'application/json',
+      'Authorization':
+          'Bearer $token',
+    },
+
+    body: jsonEncode({
+      'title': title,
+      'description': description,
+      'priority': priority,
+      'dueDate': dueDate?.toIso8601String(),
+    }),
+  );
+
+  if (response.statusCode != 200) {
+    throw Exception(
+      'Failed to update task',
+    );
+  }
+}
           Future<void> deleteTask(
   String taskId,
 ) async {
+
+  final prefs =
+      await SharedPreferences.getInstance();
+
+  final token =
+      prefs.getString('jwt_token');
 
   final response =
       await http.delete(
@@ -168,6 +230,10 @@ class TaskService {
     Uri.parse(
       'http://localhost:8000/api/tasks/$taskId',
     ),
+    headers: {
+      'Authorization':
+          'Bearer $token',
+    },
   );
 
   if (response.statusCode != 200) {

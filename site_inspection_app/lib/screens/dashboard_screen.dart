@@ -22,6 +22,15 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   late Future<List<Task>> futureTasks;
+  int totalTasks = 0;
+  int completedTasks = 0;
+  int pendingTasks = 0;
+
+  final TextEditingController searchController =
+      TextEditingController();
+
+  String searchQuery = '';
+  String selectedPriority = 'All';
 
   @override
   void initState() {
@@ -90,6 +99,62 @@ class _DashboardScreenState extends State<DashboardScreen> {
               'Welcome ${widget.email}',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Total Tasks: $totalTasks'),
+                    Text('Completed: $completedTasks'),
+                    Text('Pending: $pendingTasks'),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            TextField(
+              controller: searchController,
+              decoration: const InputDecoration(
+                hintText: 'Search tasks...',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (value) {
+                setState(() {
+                  searchQuery = value.toLowerCase();
+                });
+              },
+            ),
+
+            const SizedBox(height: 12),
+
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  'All',
+                  'High',
+                  'Medium',
+                  'Low',
+                ].map((priority) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(priority),
+                      selected: selectedPriority == priority,
+                      onSelected: (_) {
+                        setState(() {
+                          selectedPriority = priority;
+                        });
+                      },
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+
             const SizedBox(height: 20),
             const Text(
               "Today's Tasks",
@@ -123,10 +188,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                   final tasks = snapshot.data!;
 
+                  final filteredTasks = tasks.where((task) {
+                    final matchesSearch =
+                        task.title
+                            .toLowerCase()
+                            .contains(searchQuery) ||
+                        task.description
+                            .toLowerCase()
+                            .contains(searchQuery);
+
+                    final matchesPriority =
+                        selectedPriority == 'All' ||
+                        task.priority.toLowerCase() ==
+                            selectedPriority.toLowerCase();
+
+                    return matchesSearch && matchesPriority;
+                  }).toList();
+
+                  totalTasks = tasks.length;
+
+                  completedTasks = tasks
+                      .where((task) => task.completed)
+                      .length;
+
+                  pendingTasks = tasks
+                      .where((task) => !task.completed)
+                      .length;
+
                   return ListView.builder(
-                    itemCount: tasks.length,
+                    itemCount: filteredTasks.length,
                     itemBuilder: (context, index) {
-                      final task = tasks[index];
+                      final task = filteredTasks[index];
                       return Card(
                         child: ListTile(
                           onTap: () async {

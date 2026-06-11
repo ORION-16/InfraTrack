@@ -52,6 +52,14 @@ const mongoose = require("mongoose");
 const Task = require("./models/Task");
 const User = require("./models/User");
 
+
+const auth =
+    require(
+      "./middleware/auth",
+    );
+
+
+
 const app = express();
 
 mongoose
@@ -67,13 +75,13 @@ mongoose
 app.use(cors());
 app.use(express.json());
 
-app.get("/api/tasks", async (req, res) => {
+app.get("/api/tasks",auth, async (req, res) => {
   try {
 
     const tasks =
       await Task.find({
         userId:
-          req.query.userId,
+          req.user.userId,
       });
 
     res.json(tasks);
@@ -87,7 +95,7 @@ app.get("/api/tasks", async (req, res) => {
   }
 });
 
-app.post("/api/tasks", async (req, res) => {
+app.post("/api/tasks",auth, async (req, res) => {
 
   try {
 
@@ -101,7 +109,7 @@ app.post("/api/tasks", async (req, res) => {
         dueDate:
           req.body.dueDate,
         userId:
-          req.body.userId,
+          req.user.userId,
       });
 
     res.status(201).json(task);
@@ -115,15 +123,16 @@ app.post("/api/tasks", async (req, res) => {
   }
 });
 app.delete(
-  "/api/tasks/:id",
+  "/api/tasks/:id",auth,
 
   async (req, res) => {
 
     try {
 
-      await Task.findByIdAndDelete(
-        req.params.id,
-      );
+      await Task.findOneAndDelete({
+        _id: req.params.id,
+        userId: req.user.userId,
+      });
 
       res.json({
         message:
@@ -140,20 +149,22 @@ app.delete(
   }
 );
 
-app.patch("/api/tasks/:id", async (req, res) => {
+app.patch("/api/tasks/:id",auth, async (req, res) => {
 
   try {
 
     const updatedTask =
-      await Task.findByIdAndUpdate(
-        req.params.id,
+      await Task.findOneAndUpdate(
         {
-          completed:
-            req.body.completed,
+          _id: req.params.id,
+          userId: req.user.userId,
+        },
+        {
+          ...req.body,
         },
         {
           new: true,
-        }
+        },
       );
 
     res.json(updatedTask);
